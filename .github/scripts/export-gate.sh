@@ -12,8 +12,10 @@
 #   inventory   decides for ONE Paris day D and outputs it (day=D); the workflow exports under
 #               that date (export-inventory-csv.js --date D):
 #                 hours 21-23 (Paris): D = today
-#                 hours 0-5:           D = yesterday (a run GitHub delayed past midnight)
-#                 hours 6-20:          skip
+#                 hours 0-20:          D = yesterday (a run GitHub delayed past midnight, or by many
+#                                      hours: in December 2026 the evening lines started 8-14 hours late
+#                                      and the 14 December export was never made; a delayed run owes
+#                                      yesterday's export whatever the hour and skips at once when done)
 #               Run unless inventory-exports/inventory_books_<D>.csv exists AND was written at or
 #               after 21:00 Paris on D ("the end-of-day export for D"). A file written earlier on D
 #               (a manual run during the day) does not count, so that evening's export still runs.
@@ -107,11 +109,10 @@ case "$kind" in
       for_day="$date_part"; manual="true"
       decide true "manual run (time and file checks skipped): exporting the inventory as of now, under ${for_day}."
     fi
-    if [ "$hour" -le 5 ]; then
-      # GitHub often starts scheduled runs 2-4 hours late: a run after midnight still owes yesterday's export.
+    if [ "$hour" -lt 21 ]; then
+      # GitHub starts scheduled runs late (2-4 hours, sometimes 8-14): a run before 21h Paris still owes
+      # YESTERDAY's export, and does nothing when that one is already in Backblaze (about 20 seconds).
       for_day=$(day_before "$date_part")
-    elif [ "$hour" -lt 21 ]; then
-      decide false "It is ${hour}h in Paris, before 21h: a later schedule does the export (several exist for summer/winter time and delays)."
     else
       for_day="$date_part"
     fi
