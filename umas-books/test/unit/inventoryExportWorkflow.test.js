@@ -20,7 +20,7 @@ test("scheduled at 19:00, 20:00 (summer/winter 21h) plus retries at 21:00 and 22
   assert.match(script, /"\$hour" -lt 21/);
   assert.match(script, /inventory-exports\/inventory_books_\$\{for_day\}\.csv/);
   assert.match(script, /paris_epoch "\$for_day" "21:00"/, "only a file written from 21:00 Paris that day counts");
-  assert.match(script, /"\$hour" -le 5/, "a run delayed past midnight still owes yesterday's file");
+  assert.match(script, /day_before "\$date_part"/, "a run before 21h (delayed past midnight, or by many hours) still owes yesterday's file");
   assert.doesNotMatch(gate, /exit [1-9]/);
 });
 

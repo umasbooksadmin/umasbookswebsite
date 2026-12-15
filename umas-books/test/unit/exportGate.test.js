@@ -98,8 +98,9 @@ test("inventory gate: decides for ONE day and says which; only an evening file (
   assert.deepEqual(g("21"), { run: "true", day: "2026-10-27", manual: "false" });
   assert.equal(g("22").run, "true", "late run, tolerated");
   assert.equal(g("23").run, "true");
-  assert.equal(g("20").run, "false", "the winter-time duplicate line one hour early");
-  assert.equal(g("6").run, "false", "morning: nothing owed");
+  assert.deepEqual(g("20"), { run: "true", day: "2026-10-26", manual: "false" }, "the winter-time duplicate line one hour early owes YESTERDAY (not in the bucket)");
+  assert.deepEqual(g("6"), { run: "true", day: "2026-10-26", manual: "false" }, "morning: yesterday is owed when it is missing");
+  assert.deepEqual(g("6", evening26), { run: "false", day: "2026-10-26", manual: "false" }, "morning: yesterday is done, nothing to do");
   assert.deepEqual(g("22", evening27), { run: "false", day: "2026-10-27", manual: "false" }, "already done tonight");
   assert.deepEqual(g("21", daytime27), { run: "true", day: "2026-10-27", manual: "false" }, "a daytime manual run does NOT cancel the evening export");
   assert.equal(g("21", { [books("2026-10-27")]: "2026-10-27T19:59:59+00:00" }).run, "true", "20:59:59 Paris is not the evening yet");

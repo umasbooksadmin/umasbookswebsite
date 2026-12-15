@@ -62,10 +62,10 @@ function scenario(name, runs, want, preset) {
 test("inventory: a daytime manual run, then the 21h scheduled runs (27 Oct 2026, winter time)", () => {
   const { results, sb } = scenario("daytime manual run, then 21h scheduled", [
     ["2026-10-27T12:31:27Z", MANUAL], // the real manual run of 27 Oct, 13:31 Paris
-    ["2026-10-27T19:00:00Z"], // 20:00 Paris: too early
+    ["2026-10-27T19:00:00Z"], // 20:00 Paris: too early for the 27th, so it owes (and makes) the 26th
     ["2026-10-27T20:00:00Z"], // 21:00 Paris: MUST run, the manual file does not count
     ["2026-10-27T21:00:00Z"], ["2026-10-27T22:00:00Z"],
-  ], ["2026-10-27", null, "2026-10-27", null, null]);
+  ], ["2026-10-27", "2026-10-26", "2026-10-27", null, null]);
   // the email does not pretend a manual daytime run is the 21:00 export
   assert.match(results[0].attach.subject, /manual run/);
   assert.doesNotMatch(results[0].attach.intro, /21:00/);
@@ -209,12 +209,22 @@ test("accounting: a manual run of a FINISHED month mid-month is stored as usual"
 
 test.after(() => { if (process.env.EXPORT_SCENARIOS) console.log(table.join("\n")); });
 
-test("inventory: only the real end-of-day export reports in to the site (not a manual run, not a run that found the export done, not a run outside 21h)", () => {
+test("inventory, the December 2026 incident: runs started 8-14 hours late still make yesterday's export (once)", () => {
+  const { results } = inventoryRuns([
+    ["2026-12-11T08:40:00Z"], // 09:40 Paris on the 11th: the 10th's export is owed and was never made
+    ["2026-12-11T09:30:00Z"], // 10:30: done
+    ["2026-12-11T14:00:00Z"], // 15:00: done
+    ["2026-12-11T20:00:00Z"], // 21:00 on the 11th: its own export
+  ]);
+  assert.deepEqual(results.map((r) => r.exported), ["2026-12-10", null, null, "2026-12-11"]);
+});
+
+test("inventory: only the real end-of-day export reports in to the site (not a manual run, not a run that found the export done)", () => {
   const { results } = inventoryRuns([
     ["2026-10-27T10:00:00Z", MANUAL], // a manual run in the daytime
-    ["2026-10-27T12:00:00Z"], // a scheduled run outside the window: ends at once
+    ["2026-10-27T12:00:00Z"], // a scheduled run at 13:00 Paris: yesterday's export is missing, so it makes it
     ["2026-10-27T20:03:00Z"], // 21:03 Paris: the real export
     ["2026-10-27T21:10:00Z"], // the retry: that evening's file exists, nothing to do
   ]);
-  assert.deepEqual(results.map((r) => r.probes), [[], [], ["X-Umas-Probe: inventory"], []]);
+  assert.deepEqual(results.map((r) => r.probes), [[], ["X-Umas-Probe: inventory"], ["X-Umas-Probe: inventory"], []]);
 });
