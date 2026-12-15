@@ -84,15 +84,15 @@ test("the schedule: 20:00 and 21:00 UTC (22:00 Paris in summer / winter), retrie
   assert.deepEqual(parisHours("2027-07-15"), ["22", "23", "00", "01", "03"], "summer: 22:00 is the first line");
 });
 
-test("winter (CET): 22:00 Paris = the 21:00 UTC line backs up; 21:00 Paris and the retries skip", () => {
+test("winter (CET): 22:00 Paris = the 21:00 UTC line backs up the day; the 21:00 Paris line only owes yesterday; the retries skip", () => {
   const { results, sb } = scenario("winter night, all five lines on time", [
-    ["2026-11-10T20:00:00Z"], // 21:00 Paris: too early
+    ["2026-11-10T20:00:00Z"], // 21:00 Paris: too early for the 10th, so it owes the 9th (nothing in the bucket yet)
     ["2026-11-10T21:00:00Z"], // 22:00 Paris: the backup for the 10th
     ["2026-11-10T22:00:00Z"], ["2026-11-10T23:00:00Z"], // retries: done already
     ["2026-11-11T01:00:00Z"], // 02:00 Paris on the 11th: still the 10th's night, done
-  ], [null, "2026-11-10", null, null, null]);
+  ], ["2026-11-09", "2026-11-10", null, null, null]);
   assert.match(results[1].key, /^store-backups\/full\/umas_books_full_2026-11-10T21-\d\d-\d\dZ\.dump\.age$/, "name = UTC time of the dump (unchanged format)");
-  assert.match(results[0].log, /before 22h/);
+  assert.match(results[0].log, /no backup under store-backups\/full\/ at all yet/);
   assert.match(results[2].log, /already in Backblaze/);
   assert.equal(freshness(sb, "2026-11-11 10").missing, "false");
 });
@@ -104,9 +104,10 @@ test("summer (CEST): 22:00 Paris = the 20:00 UTC line backs up; the 21:00 UTC li
   assert.equal(freshness(sb, "2027-06-16 11").missing, "false");
 });
 
-test("a run at 21:59 Paris does not make the day's backup; the 22:00 run then does", () => {
-  scenario("21:59 then 22:00 (winter)", [["2026-11-10T20:59:00Z"], ["2026-11-10T21:00:00Z"]], [null, "2026-11-10"]);
-  scenario("21:59 then 22:00 (summer)", [["2027-06-15T19:59:00Z"], ["2027-06-15T20:00:00Z"]], [null, "2027-06-15"]);
+test("a run at 21:59 Paris does not make the day's backup (it owes yesterday's); the 22:00 run then does", () => {
+  // the 21:59 run makes yesterday's backup; the file is written a few minutes later, after 22:00 Paris, so it also is the night's backup
+  scenario("21:59 then 22:00 (winter)", [["2026-11-10T20:59:00Z"], ["2026-11-10T21:00:00Z"]], ["2026-11-09", null]);
+  scenario("21:59 then 22:00 (summer)", [["2027-06-15T19:59:00Z"], ["2027-06-15T20:00:00Z"]], ["2027-06-14", null]);
   // and a backup written before 22:00 Paris (a manual run at 21:45, uploaded a few minutes later) does not count for that night
   scenario("manual at 21:45, then the 22:00 run still backs up", [["2026-11-10T20:45:00Z", MANUAL], ["2026-11-10T21:00:00Z"], ["2026-11-10T22:00:00Z"]],
     ["2026-11-10", "2026-11-10", null]);
@@ -116,13 +117,24 @@ test("a run GitHub delayed to 01:30 Paris still makes YESTERDAY's backup (once);
   const { results, sb } = scenario("only delayed runs after midnight, then the next evening", [
     ["2026-11-11T00:30:00Z"], // 01:30 Paris on the 11th: owes the 10th
     ["2026-11-11T01:30:00Z"], // 02:30: the 10th is done
-    ["2026-11-11T05:00:00Z"], // 06:00 Paris: nothing owed any more
+    ["2026-11-11T05:00:00Z"], // 06:00 Paris: still yesterday's to check, and it is done
     ["2026-11-11T21:00:00Z"], // 22:00 on the 11th
   ], ["2026-11-10", null, null, "2026-11-11"]);
-  assert.match(results[2].log, /It is 6h in Paris, before 22h/);
+  assert.match(results[2].log, /already in Backblaze/);
   assert.equal(freshness(sb, "2026-11-11 10").missing, "false", "the 10th's backup was made at 01:30 on the 11th");
   assert.equal(freshness(sb, "2026-11-12 10").missing, "false");
   scenario("summer: 01:30 CEST", [["2027-06-15T23:30:00Z"], ["2027-06-16T20:00:00Z"]], ["2027-06-15", "2027-06-16"]);
+});
+
+test("the December 2026 incident: GitHub started the evening lines 8-14 hours late, in the morning and afternoon; the first of them still makes yesterday's backup, the rest skip", () => {
+  const { results, sb } = scenario("delayed to the next morning, then the afternoon, then the evening", [
+    ["2026-12-11T08:40:00Z"], // 09:40 Paris on the 11th: the 10th's backup is owed and was never made
+    ["2026-12-11T09:30:00Z"], // 10:30: done
+    ["2026-12-11T14:00:00Z"], // 15:00: done
+    ["2026-12-11T21:00:00Z"], // 22:00 on the 11th: the 11th's own backup
+  ], ["2026-12-10", null, null, "2026-12-11"]);
+  assert.match(results[1].log, /already in Backblaze/);
+  assert.equal(freshness(sb, "2026-12-12 10").missing, "false");
 });
 
 test("a manual run always backs up (any hour, file present or not); a daytime one does not cancel the night's backup", () => {
@@ -159,13 +171,13 @@ test("autumn DST (Sat 24 -> Sun 25 Oct 2026): one backup each evening, on both s
 
 test("spring DST (Sat 27 -> Sun 28 Mar 2027): one backup each evening, on both sides of the change", () => {
   const { sb } = scenario("DST spring", [
-    ["2027-03-27T20:00:00Z"], // 21:00 CET: too early
+    ["2027-03-27T20:00:00Z"], // 21:00 CET: too early for the 27th, so it owes (and makes) the 26th
     ["2027-03-27T21:00:00Z"], // 22:00 CET on the 27th
     ["2027-03-27T22:00:00Z"], ["2027-03-27T23:00:00Z"],
     ["2027-03-28T01:00:00Z"], // 03:00 CEST on the 28th (02:00 CET never happened)
     ["2027-03-28T20:00:00Z"], // 22:00 CEST: the first summer evening
     ["2027-03-28T21:00:00Z"], ["2027-03-28T22:00:00Z"], ["2027-03-28T23:00:00Z"], ["2027-03-29T01:00:00Z"],
-  ], [null, "2027-03-27", null, null, null, "2027-03-28", null, null, null, null]);
+  ], ["2027-03-26", "2027-03-27", null, null, null, "2027-03-28", null, null, null, null]);
   assert.equal(freshness(sb, "2027-03-28 11").missing, "false");
   assert.equal(freshness(sb, "2027-03-29 11").missing, "false");
 });

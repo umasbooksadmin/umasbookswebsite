@@ -3304,11 +3304,13 @@ the owner steps at the end are done once.
 schedules are in UTC only and often start 2-4 hours late, so the workflow has five schedule lines: 20:00
 UTC (22:00 Paris in summer), 21:00 UTC (22:00 Paris in winter) and retries at 22:00, 23:00 and 01:00 UTC.
 A small check at the start of every run (`.github/scripts/export-gate.sh backup`) decides for **one Paris
-day**: from 22:00 to midnight it is today, from midnight to 05:59 it is yesterday (a late run still makes
-yesterday's backup), from 06:00 to 21:59 nothing is owed. The run makes a backup only if no file was written
-in `store-backups/full/` from 22:00 Paris on that day; the other lines stop after the check (about 20
-seconds, no email). So: **one backup per evening, never before 22:00 Paris**, normally in Backblaze between
-22:00 and 22:10 Paris, later (up to about 06:00) when GitHub is slow. A manual **Run workflow** always backs
+day**: from 22:00 to midnight it is today, at any other hour it is yesterday (a late run still makes
+yesterday's backup, even many hours late: in December 2026 GitHub started the evening lines 8 to 14 hours
+late, in the morning and afternoon, and no backup was made from 10 to 14 December). The run makes a backup
+only if no file was written in `store-backups/full/` from 22:00 Paris on that day; the other lines stop
+after the check (about 20 seconds, no email). So: **one backup per evening**, normally in Backblaze between
+22:00 and 22:10 Paris, later (even the next day) when GitHub is slow, and the freshness check only complains
+when a whole day went by with no run at all. A manual **Run workflow** always backs
 up at once; during the day it does not replace that evening's backup, after 22:00 it counts as that night's.
 The file name is still the UTC time the dump was made: the evening of 15 January is
 `umas_books_full_2027-01-15T21-0x-xxZ.dump.age` (winter), the evening of 15 July
