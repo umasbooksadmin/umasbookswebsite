@@ -12,8 +12,10 @@
 #   inventory   decides for ONE Paris day D and outputs it (day=D); the workflow exports under
 #               that date (export-inventory-csv.js --date D):
 #                 hours 21-23 (Paris): D = today
-#                 hours 0-5:           D = yesterday (a run GitHub delayed past midnight)
-#                 hours 6-20:          skip
+#                 hours 0-20:          D = yesterday (a run GitHub delayed past midnight, or by many
+#                                      hours: in December 2026 the evening lines started 8-14 hours late
+#                                      and the 14 December export was never made; a delayed run owes
+#                                      yesterday's export whatever the hour and skips at once when done)
 #               Run unless inventory-exports/inventory_books_<D>.csv exists AND was written at or
 #               after 21:00 Paris on D ("the end-of-day export for D"). A file written earlier on D
 #               (a manual run during the day) does not count, so that evening's export still runs.
@@ -21,8 +23,11 @@
 #               inventory but from 22h (outputs day=D; the backup job uses D for its monthly and yearly
 #               copies):
 #                 hours 22-23 (Paris): D = today
-#                 hours 0-5:           D = yesterday (a run GitHub delayed past midnight)
-#                 hours 6-21:          skip
+#                 hours 0-21:          D = yesterday (a run GitHub delayed past midnight, or by
+#                                      many hours: in December 2026 the evening lines started 8-14
+#                                      hours late, in the morning and afternoon, and no backup was
+#                                      made for five days. A delayed run owes yesterday's backup
+#                                      whatever the hour, and skips at once when it is already done)
 #               Run unless the NEWEST object under <PREFIX>/full/umas_books_full_ (PREFIX default
 #               store-backups) was written at or after 22:00 Paris on D. The file names carry the UTC
 #               time the dump was made (umas_books_full_<YYYY-MM-DDTHH-MM-SSZ>.dump[.age]), so the
@@ -104,11 +109,10 @@ case "$kind" in
       for_day="$date_part"; manual="true"
       decide true "manual run (time and file checks skipped): exporting the inventory as of now, under ${for_day}."
     fi
-    if [ "$hour" -le 5 ]; then
-      # GitHub often starts scheduled runs 2-4 hours late: a run after midnight still owes yesterday's export.
+    if [ "$hour" -lt 21 ]; then
+      # GitHub starts scheduled runs late (2-4 hours, sometimes 8-14): a run before 21h Paris still owes
+      # YESTERDAY's export, and does nothing when that one is already in Backblaze (about 20 seconds).
       for_day=$(day_before "$date_part")
-    elif [ "$hour" -lt 21 ]; then
-      decide false "It is ${hour}h in Paris, before 21h: a later schedule does the export (several exist for summer/winter time and delays)."
     else
       for_day="$date_part"
     fi
@@ -120,11 +124,10 @@ case "$kind" in
       for_day="$date_part"; manual="true"
       decide true "manual run (time and file checks skipped): backing up now, labelled ${for_day}."
     fi
-    if [ "$hour" -le 5 ]; then
-      # GitHub often starts scheduled runs 2-4 hours late: a run after midnight still owes yesterday's backup.
+    if [ "$hour" -lt 22 ]; then
+      # GitHub starts scheduled runs late (2-4 hours, sometimes 8-14): a run before 22h Paris still owes
+      # YESTERDAY's backup, and does nothing when that one is already in Backblaze (about 20 seconds).
       for_day=$(day_before "$date_part")
-    elif [ "$hour" -lt 22 ]; then
-      decide false "It is ${hour}h in Paris, before 22h: a later schedule makes tonight's backup (several exist for summer/winter time and delays)."
     else
       for_day="$date_part"
     fi

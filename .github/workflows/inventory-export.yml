@@ -23,8 +23,9 @@ on:
     # 20:00 UTC in winter (CET), but GitHub often starts scheduled runs 2-4
     # hours late (past midnight Paris). The gate (.github/scripts/export-gate.sh)
     # is idempotent and decides for ONE Paris day, which every later step uses
-    # (steps.gate.outputs.day): from 21h Paris that day is today, from 0h to 5h
-    # it is yesterday (a delayed run still owes yesterday's export). The run
+    # (steps.gate.outputs.day): from 21h Paris that day is today, at any other hour
+    # it is yesterday (a run GitHub delayed past midnight, or by many hours as in December 2026,
+    # still owes yesterday's export and skips at once when it is done). The run
     # goes on only if that day's end-of-day file (written at or after 21:00
     # Paris that day) is not in Backblaze yet; a manual run during the day does
     # not count, so it never cancels the evening export. The other lines are
@@ -82,7 +83,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.gate.outputs.run == 'true'
         with:
           node-version-file: umas-books/.node-version # the one place the Node version is set

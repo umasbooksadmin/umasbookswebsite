@@ -3304,11 +3304,13 @@ the owner steps at the end are done once.
 schedules are in UTC only and often start 2-4 hours late, so the workflow has five schedule lines: 20:00
 UTC (22:00 Paris in summer), 21:00 UTC (22:00 Paris in winter) and retries at 22:00, 23:00 and 01:00 UTC.
 A small check at the start of every run (`.github/scripts/export-gate.sh backup`) decides for **one Paris
-day**: from 22:00 to midnight it is today, from midnight to 05:59 it is yesterday (a late run still makes
-yesterday's backup), from 06:00 to 21:59 nothing is owed. The run makes a backup only if no file was written
-in `store-backups/full/` from 22:00 Paris on that day; the other lines stop after the check (about 20
-seconds, no email). So: **one backup per evening, never before 22:00 Paris**, normally in Backblaze between
-22:00 and 22:10 Paris, later (up to about 06:00) when GitHub is slow. A manual **Run workflow** always backs
+day**: from 22:00 to midnight it is today, at any other hour it is yesterday (a late run still makes
+yesterday's backup, even many hours late: in December 2026 GitHub started the evening lines 8 to 14 hours
+late, in the morning and afternoon, and no backup was made from 10 to 14 December). The run makes a backup
+only if no file was written in `store-backups/full/` from 22:00 Paris on that day; the other lines stop
+after the check (about 20 seconds, no email). So: **one backup per evening**, normally in Backblaze between
+22:00 and 22:10 Paris, later (even the next day) when GitHub is slow, and the freshness check only complains
+when a whole day went by with no run at all. A manual **Run workflow** always backs
 up at once; during the day it does not replace that evening's backup, after 22:00 it counts as that night's.
 The file name is still the UTC time the dump was made: the evening of 15 January is
 `umas_books_full_2027-01-15T21-0x-xxZ.dump.age` (winter), the evening of 15 July
@@ -3419,8 +3421,8 @@ When that email arrives:
 
 The nightly inventory export works the same way, for one Paris **evening** at a time: a scheduled run goes on
 only if that evening's `inventory-exports/inventory_books_<day>.csv` is absent or was written before 21:00 Paris
-that day (four schedule lines, 19:00-22:00 UTC; GitHub often starts them 2-4 hours late, so a run between 00:00
-and 05:59 Paris still does the evening before and names the files after it). The freshness check emails
+that day (four schedule lines, 19:00-22:00 UTC; GitHub often starts them 2-4 hours late, sometimes 8-14 as in December 2026, so a run before 21:00 Paris
+still does the evening before and names the files after it). The freshness check emails
 **`Inventory export for <day> is missing`** when last night's end-of-day file is not there: check the workflow is
 enabled and look at last night's runs (section af). A manual run gives you the inventory as of now; a past evening
 cannot be exported after the fact.
@@ -3558,7 +3560,7 @@ Both dated files are attached to the email (subject `[umas-books] Inventory expo
 
 **Run it by hand.** GitHub > Actions > *Nightly inventory export* > Run workflow (the box *Run now, even if it is not 21:00 in Paris* is ticked by default). It exports the inventory **as of now** under today's date, emails it (subject `... YYYY-MM-DD, manual run at HH:MM ...`) and uploads it. Before 21:00 it does **not** replace that evening's export: the scheduled run still exports at 21:00 and overwrites the day's files (a manual run from 21:00 counts as that evening's export).
 
-**How the 21:00 works.** GitHub schedules are in UTC and GitHub often starts scheduled runs 2-4 hours late (in October 2026 they started between 21:08 and 03:46 Paris). So the workflow is scheduled four times (19:00, 20:00, 21:00 and 22:00 UTC) and the first step (`.github/scripts/export-gate.sh`) decides for **one Paris day**: from 21:00 to 23:59 Paris it is today, from 00:00 to 05:59 it is **yesterday** (a late run still owes yesterday's export, and the files are named after yesterday), at other hours the run ends at once, green, with a notice. The run goes on only if that day's `inventory_books_<day>.csv` is not in Backblaze, or was written before 21:00 Paris that day (by a manual run); otherwise it ends green with "already exists". So each evening is exported once, by the first scheduled run that starts between 21:00 and 05:59.
+**How the 21:00 works.** GitHub schedules are in UTC and GitHub often starts scheduled runs 2-4 hours late (in October 2026 they started between 21:08 and 03:46 Paris). So the workflow is scheduled four times (19:00, 20:00, 21:00 and 22:00 UTC) and the first step (`.github/scripts/export-gate.sh`) decides for **one Paris day**: from 21:00 to 23:59 Paris it is today, at any other hour it is **yesterday** (a late run still owes yesterday's export, even many hours late as in December 2026, and the files are named after yesterday). The run goes on only if that day's `inventory_books_<day>.csv` is not in Backblaze, or was written before 21:00 Paris that day (by a manual run); otherwise it ends green with "already exists". So each evening is exported once, by the first scheduled run that starts after 21:00, however late.
 
 **Owner steps (once).** Nothing new to configure: it uses the existing secrets (`DATABASE_URL`, `BACKUP_S3_KEY_ID`, `BACKUP_S3_APPLICATION_KEY`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, all repository secrets) and variables (`BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `ALERT_TO`, all repository variables). Two checks:
 1. **Repository variable** `ALERT_TO` (Settings > Secrets and variables > Actions > Variables): make sure it lists both addresses, comma-separated. The inventory email goes to the same list as the other alerts.
