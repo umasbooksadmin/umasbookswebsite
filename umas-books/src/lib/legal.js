@@ -158,24 +158,22 @@ function shopDaysShort(lang) {
   return lang === "fr" ? module.exports.SHOP_DAYS_SHORT_FR : module.exports.SHOP_DAYS_SHORT_EN;
 }
 
-// SHORT text, for the visit and volunteer pages and any "opening hours" display.
+// SHORT text, for the visit and volunteer pages, shown next to the hours table (so it does not repeat the
+// regular hours; only the "extra openings" note).
 // With `html` true, the word "Instagram" is a link to SHOP_EXTRA_HOURS_NOTE_URL
 // (a plain link, opening in a new tab: nothing is embedded). Without the
 // address it just says extra openings exist.
 function shopHoursShort(lang, html = false) {
   const fr = lang === "fr";
   const url = String(module.exports.SHOP_EXTRA_HOURS_NOTE_URL).trim();
-  const regular = fr
-    ? `Ouvert ${whenSpoken("fr")}.`
-    : `Open ${whenSpoken("en")}.`;
   const extra = fr
     ? "Ouvertures supplémentaires selon la disponibilité des bénévoles"
     : "Extra opening hours when volunteers are available";
-  if (!url) return `${regular} ${extra}.`;
+  if (!url) return `${extra}.`;
   const word = html
     ? `<a href="${url.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}" target="_blank" rel="noopener noreferrer">Instagram</a>`
     : "Instagram";
-  return fr ? `${regular} ${extra}\u00a0: voir notre ${word}.` : `${regular} ${extra}: see our ${word}.`;
+  return fr ? `${extra}\u00a0: voir notre ${word}.` : `${extra}: see our ${word}.`;
 }
 
 // FIRM text, for reservation, order and reminder emails, the cart and the

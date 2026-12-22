@@ -70,15 +70,15 @@ test("the two opening-hours texts (SHORT and FIRM), in English and French", () =
   assert.equal(legal.SHOP_EXTRA_HOURS_NOTE_URL, IG);
   assert.equal(legal.SOCIAL_LINKS.instagram, IG, "the same clean address, no tracking query string");
   assert.equal(legal.SOCIAL_LINKS.facebook, "https://www.facebook.com/share/1CgAM7gwey/", "the clean share link, no ?mibextid tracking part");
-  assert.equal(legal.shopHoursShort("en"), "Open Wednesday to Friday, 14:00–19:00, and Saturday, 9:00–12:00 and 14:00–19:00. Extra opening hours when volunteers are available: see our Instagram.");
-  assert.equal(legal.shopHoursShort("fr"), `Ouvert du mercredi au vendredi, de 14${NB}h à 19${NB}h, et le samedi, de 9${NB}h à 12${NB}h et de 14${NB}h à 19${NB}h. Ouvertures supplémentaires selon la disponibilité des bénévoles${NB}: voir notre Instagram.`);
-  assert.equal(legal.shopHoursShort("en", true), `Open Wednesday to Friday, 14:00–19:00, and Saturday, 9:00–12:00 and 14:00–19:00. Extra opening hours when volunteers are available: see our <a href="${IG}" target="_blank" rel="noopener noreferrer">Instagram</a>.`);
+  assert.equal(legal.shopHoursShort("en"), "Extra opening hours when volunteers are available: see our Instagram.");
+  assert.equal(legal.shopHoursShort("fr"), `Ouvertures supplémentaires selon la disponibilité des bénévoles${NB}: voir notre Instagram.`);
+  assert.equal(legal.shopHoursShort("en", true), `Extra opening hours when volunteers are available: see our <a href="${IG}" target="_blank" rel="noopener noreferrer">Instagram</a>.`);
   assert.match(legal.shopHoursShort("fr", true), new RegExp(`${NB}: voir notre <a href="${IG}" target="_blank" rel="noopener noreferrer">Instagram</a>\\.$`));
   assert.equal(legal.shopHoursFirm("en"), "Collect your books during our regular hours, Wednesday to Friday, 14:00–19:00, and Saturday, 9:00–12:00 and 14:00–19:00. We are sometimes open at other times when volunteers are available, but only the regular hours are guaranteed.");
   assert.equal(legal.shopHoursFirm("fr"), `Venez retirer vos livres pendant nos horaires habituels, du mercredi au vendredi, de 14${NB}h à 19${NB}h, et le samedi, de 9${NB}h à 12${NB}h et de 14${NB}h à 19${NB}h. Nous sommes parfois ouverts à d’autres moments selon la disponibilité des bénévoles, mais seuls les horaires habituels sont garantis.`);
   // Clearing the address drops the Instagram mention; the FIRM text never has a link.
   withConstants({ SHOP_EXTRA_HOURS_NOTE_URL: "" }, () => {
-    assert.equal(legal.shopHoursShort("en", true), "Open Wednesday to Friday, 14:00–19:00, and Saturday, 9:00–12:00 and 14:00–19:00. Extra opening hours when volunteers are available.");
+    assert.equal(legal.shopHoursShort("en", true), "Extra opening hours when volunteers are available.");
   });
   assert.doesNotMatch(legal.shopHoursFirm("en") + legal.shopHoursFirm("fr"), /Instagram|<a /);
   assert.equal(legalText.fillVat({ h: "{shopHoursShort}|{shopHoursFirm}" }, "en").h, `${legal.shopHoursShort("en", true)}|${legal.shopHoursFirm("en")}`);
