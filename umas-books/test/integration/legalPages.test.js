@@ -54,15 +54,16 @@ test("home page structured data: street and opening hours from the constants", a
   assert.equal(ld.openingHoursSpecification[0].closes, "19:00");
 });
 
-test("visit and volunteer pages show the SHORT hours text (regular hours + extra openings when volunteers are available), in EN and FR", async () => {
+test("visit and volunteer pages show the SHORT hours text (only the extra openings note: the regular hours are in the table), in EN and FR", async () => {
   const legal = require("../../src/lib/legal");
   for (const page of ["/visit.html", "/volunteer.html"]) {
     const en = await get(page);
-    assert.ok(en.includes('Open Wednesday to Friday, 14:00–19:00, and Saturday, 9:00–12:00 and 14:00–19:00. Extra opening hours when volunteers are available: see our <a href="https://www.instagram.com/umas_books_adventures/" target="_blank" rel="noopener noreferrer">Instagram</a>.'), `${page} EN`);
+    assert.ok(en.includes('Extra opening hours when volunteers are available: see our <a href="https://www.instagram.com/umas_books_adventures/" target="_blank" rel="noopener noreferrer">Instagram</a>.'), `${page} EN`);
     const fr = await get(page, "fr");
     assert.ok(fr.includes(legal.shopHoursShort("fr", true)), `${page} FR`);
-    assert.ok(fr.includes(`Ouvert du mercredi au vendredi, de 14${NB}h à 19${NB}h, et le samedi, de 9${NB}h à 12${NB}h et de 14${NB}h à 19${NB}h. Ouvertures supplémentaires selon la disponibilité des bénévoles${NB}: voir notre <a href=`));
+    assert.ok(fr.includes(`Ouvertures supplémentaires selon la disponibilité des bénévoles${NB}: voir notre <a href=`));
     assert.doesNotMatch(en + fr, /Tuesday|mardi|Tue &ndash;/);
+    assert.doesNotMatch(en, /Saturday, 9:00–12:00 and 14:00–19:00\. Extra opening/, `${page}: the note does not repeat the hours of the table`);
   }
 });
 
