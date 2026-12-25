@@ -37,15 +37,15 @@
     "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
-    "sanitize-html": "^2.18.2",
+    "sanitize-html": "^2.19.0",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.14.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "postcss": "^8.5.35",
-    "puppeteer": "^26.2.0"
+    "puppeteer": "^26.3.0"
   },
   "allowScripts": {
     "bcrypt@6.0.0": true,
